@@ -12,6 +12,31 @@ struct LocationChannelsSheet: View {
     @Environment(\.colorScheme) var colorScheme
     @State private var customGeohash: String = ""
     @State private var customError: String? = nil
+    @State private var showPopularLocations: Bool = false
+    
+    // Popular geohash locations based on user activity from X discussions
+    private let popularGeohashes: [(geohash: String, name: String, description: String)] = [
+        ("fr", "France", "Country"),
+        ("r3", "Australia", "Country"),
+        ("u0", "France Team", "Community"),
+        ("de", "Puerto Rico", "Territory"),
+        ("21m", "Global Misc", "General"),
+        ("u05k", "Lyon", "City - France"),
+        ("u2edj6te", "Vienna/Simmering", "District - Austria"),
+        ("9q8y", "San Francisco", "City - USA"),
+        ("dr5r", "New York", "City - USA"),
+        ("u09t", "Paris", "City - France"),
+        ("gcpv", "London", "City - UK"),
+        ("u33d", "Berlin", "City - Germany"),
+        ("sr2y", "Tokyo", "City - Japan"),
+        ("wtw3", "Seoul", "City - South Korea"),
+        ("ws10", "Singapore", "City-State"),
+        ("qd66", "Sydney", "City - Australia"),
+        ("6gkz", "Dubai", "City - UAE"),
+        ("dr72", "Toronto", "City - Canada"),
+        ("9v6k", "Los Angeles", "City - USA"),
+        ("dq2j", "Chicago", "City - USA")
+    ]
 
     var body: some View {
         NavigationView {
@@ -134,6 +159,39 @@ struct LocationChannelsSheet: View {
                 }
             }
 
+            // Popular locations button
+            Button(action: { showPopularLocations = true }) {
+                HStack {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(.orange)
+                    Text("browse popular locations")
+                        .font(.system(size: 14, design: .monospaced))
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .sheet(isPresented: $showPopularLocations) {
+                PopularLocationsView(
+                    isPresented: $showPopularLocations,
+                    popularGeohashes: popularGeohashes,
+                    onSelect: { geohash in
+                        let level = levelForLength(geohash.count)
+                        let ch = GeohashChannel(level: level, geohash: geohash)
+                        // Mark this selection as a manual teleport
+                        manager.markTeleported(for: ch.geohash, true)
+                        manager.select(ChannelID.location(ch))
+                        showPopularLocations = false
+                        isPresented = false
+                    }
+                )
+            }
+            
             // Custom geohash teleport
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 2) {
